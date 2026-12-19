@@ -73,6 +73,14 @@ function showSlider() {
           <UIcon name="i-carbon-home" class="size-6 md:size-4" />
           <span class="hidden md:block">首页</span>
         </div>
+        <NuxtLink class="hidden md:flex gap-1 items-center p-2 hover:text-primary/80" to="/agents">
+          <UIcon name="i-carbon-bot" class="size-6 md:size-4" />
+          <span class="hidden md:block">Agents</span>
+        </NuxtLink>
+        <NuxtLink class="hidden md:flex gap-1 items-center p-2 hover:text-primary/80" to="/models">
+          <UIcon name="i-carbon-model" class="size-6 md:size-4" />
+          <span class="hidden md:block">Models</span>
+        </NuxtLink>
         <NuxtLink
           v-if="token && userinfo?.role === 'ADMIN'"
           class="hidden md:flex gap-1 items-center p-2 hover:text-primary/80" to="/manage"
