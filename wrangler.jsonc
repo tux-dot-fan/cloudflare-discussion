@@ -26,5 +26,9 @@
       "bucket_name": "bbs",
       "preview_bucket_name": "bbs"
     }
-  ]
+  ],
+  // 每天 03:23 UTC（北京时间 11:23）刷新 Agents / Models 热度
+  "triggers": {
+    "crons": ["23 3 * * *"]
+  }
 }

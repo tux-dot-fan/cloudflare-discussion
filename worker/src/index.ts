@@ -19,6 +19,7 @@ import { verifyTurnstile } from './turnstile'
 import { isEmailSendRateLimited, saveEmailCodeRecord, sendResendEmail, buildRegisterEmailHtml, buildResetPasswordEmailHtml } from './email'
 import { buildManageComment } from './manage'
 import { handleGoogleAuthStart, handleGoogleCallback } from './google'
+import { buildCatalogResponse, refreshCatalog } from './catalog'
 import { APP_VERSION } from '../../version'
 
 const PUBLIC_API_PATHS = new Set([
@@ -31,6 +32,8 @@ const PUBLIC_API_PATHS = new Set([
   '/api/member/sendEmail',
   '/api/member/sendForgotPasswordEmail',
   '/api/member/resetPwd',
+  '/api/catalog/agents',
+  '/api/catalog/models',
   '/api/tg',
 ])
 const PUBLIC_GET_API_PATHS = new Set([
@@ -39,6 +42,8 @@ const PUBLIC_GET_API_PATHS = new Set([
   '/api/go/list',
   '/api/member/hot',
   '/api/post/list',
+  '/api/catalog/agents',
+  '/api/catalog/models',
 ])
 
 export default {
@@ -68,6 +73,17 @@ export default {
       })
     }
     return response
+  },
+
+  // Cloudflare Cron Trigger（wrangler.jsonc 的 triggers.crons）：定期刷新 Agents / Models 热度
+  async scheduled(_event: unknown, env: Env): Promise<void> {
+    try {
+      const result = await refreshCatalog(env)
+      console.log('catalog refresh done', JSON.stringify(result))
+    }
+    catch (error) {
+      console.error('catalog refresh failed', error)
+    }
   },
 }
 
@@ -106,6 +122,16 @@ async function handleApi(request: Request, env: Env, url: URL, ctx: ExecutionCon
     }
     if (method === 'POST') {
       return buildTagListResponse(env, url)
+    }
+  }
+
+  if (pathname === '/api/catalog/agents' || pathname === '/api/catalog/models') {
+    const kind = pathname.endsWith('/agents') ? 'agent' : 'model'
+    if (method === 'GET') {
+      return respondWithEdgeCache(request, ctx, 300, async () => buildCatalogResponse(env, kind))
+    }
+    if (method === 'POST') {
+      return buildCatalogResponse(env, kind)
     }
   }
 
@@ -273,6 +299,18 @@ async function handleApi(request: Request, env: Env, url: URL, ctx: ExecutionCon
 
   if (pathname === '/api/manage/config/get' && method === 'POST') {
     return handleManageConfigGet(currentUser, env)
+  }
+
+  // 手动触发 Agents / Models 热度刷新（需要管理员，上面已有 /api/manage/ 的 isAdmin 拦截）
+  if (pathname === '/api/manage/catalog/refresh' && method === 'POST') {
+    try {
+      const result = await refreshCatalog(env)
+      return json({ success: true, ...result })
+    }
+    catch (error) {
+      console.error('manual catalog refresh failed', error)
+      return jsonError('刷新失败，请稍后重试', 500)
+    }
   }
 
   if (pathname === '/api/manage/config/save' && method === 'POST') {

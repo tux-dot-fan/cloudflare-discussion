@@ -273,3 +273,22 @@ export interface TGMessage {
     }>
   }
 }
+
+export interface CatalogItemDTO {
+  slug: string
+  kind: string
+  name: string
+  vendor: string
+  summary: string
+  pros: string[]
+  cons: string[]
+  tags: string[]
+  link: string
+  heat: number
+  heatLabel: string
+  rank: number
+  contextLength: number
+  priceIn: number
+  priceOut: number
+  refreshedAt: string | null
+}
