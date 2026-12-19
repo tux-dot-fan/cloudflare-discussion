@@ -50,8 +50,6 @@ export const defaultSysConfig = {
   },
   googleClientId: '',
   googleClientSecret: '',
-  githubClientId: '',
-  githubClientSecret: '',
 }
 
 export function normalizeSysConfig(config: any) {
@@ -62,6 +60,9 @@ export function normalizeSysConfig(config: any) {
   delete normalized.r2
   delete normalized.ForwardUrl
   delete normalized.proxyUrl
+  // GitHub OAuth 已下线，清除历史遗留的客户端凭证，避免密钥继续外泄
+  delete normalized.githubClientId
+  delete normalized.githubClientSecret
   if (normalized.googleRecaptcha && (!normalized.turnstile || typeof normalized.turnstile !== 'object')) {
     normalized.turnstile = normalized.googleRecaptcha
   }
@@ -100,6 +101,9 @@ export function getPublicSysConfig(config: any) {
       secretKey: '',
     }
   }
+
+  // OAuth 客户端密钥只应在服务端使用，不能随公开配置下发
+  publicConfig.googleClientSecret = ''
 
   publicConfig.email = null
 

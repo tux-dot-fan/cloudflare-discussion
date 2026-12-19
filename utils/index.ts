@@ -11,7 +11,11 @@ export function getAvatarUrl(hash: string, url: string | undefined | null) {
   if (url)
     return url
   const config = useRuntimeConfig()
-  return `${config.public.avatarCdn}${hash}?d=identicon`
+  const key = String(hash || '').trim()
+  // 头像哈希缺失时回退到本站默认图标，避免生成 .../avatar/undefined 之类的坏 URL
+  if (!key)
+    return `${config.public.avatarCdn}default?d=identicon`
+  return `${config.public.avatarCdn}${key}?d=identicon`
 }
 
 export function dateFormat(date: Date | number | string, pattern: string = 'YYYY-MM-DD HH:mm:ss') {
