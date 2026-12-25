@@ -174,6 +174,7 @@ export function getPostListInputFromUrl(url: URL) {
 export async function buildPostListResponse(env: Env, currentUser: CurrentUser | null, input: any) {
   const page = getPage(input.page)
   const size = getSize(input.size, 20)
+  const includeFav = currentUser?.id != null
   const filters: string[] = ['p.read_role != 999']
   const args: any[] = []
 
@@ -190,28 +191,38 @@ export async function buildPostListResponse(env: Env, currentUser: CurrentUser |
     args.push(`%${String(input.key).trim()}%`)
   }
 
-  // 主页列表只展示最新一条 DSH 速报，其余速报归到独立板块，避免刷屏（按标签/搜索/作者查看时不受影响）
+  // 主页（无标签/搜索/作者过滤）：DSH 速报归到独立板块，不在主页刷屏；
+  // 仅第 1 页在置顶帖之后展示最新一条速报，其余页不再出现。
+  let latestDailyRow: any = null
+  let homeDailyTagId: number | null = null
   if (!input.uid && !input.tag && !input.key) {
     const dailyTag = await first(env, 'SELECT id FROM tags WHERE en_name = ? LIMIT 1', ['dsh-daily'])
     if (dailyTag) {
-      const latestDaily = await first(env, 'SELECT pid FROM posts WHERE tag_id = ? AND read_role != 999 ORDER BY created_at DESC, id DESC LIMIT 1', [dailyTag.id])
-      filters.push('(p.tag_id != ? OR p.pid = ?)')
-      args.push(dailyTag.id, String(latestDaily?.pid ?? ''))
+      homeDailyTagId = Number(dailyTag.id)
+      filters.push('p.tag_id != ?')
+      args.push(homeDailyTagId)
+      if (page === 1) {
+        const latestDaily = await first(env, 'SELECT pid FROM posts WHERE tag_id = ? AND read_role != 999 ORDER BY created_at DESC, id DESC LIMIT 1', [homeDailyTagId])
+        if (latestDaily?.pid) {
+          const dailyArgs = includeFav ? [currentUser!.id, String(latestDaily.pid)] : [String(latestDaily.pid)]
+          latestDailyRow = await first(env, postListSql('WHERE p.pid = ?', 'p.created_at DESC', '', includeFav), dailyArgs)
+        }
+      }
     }
   }
 
   const whereClause = filters.length ? `WHERE ${filters.join(' AND ')}` : ''
-  const includeFav = currentUser?.id != null
-  const queryArgs = includeFav ? [currentUser.id, ...args] : args
+  const queryArgs = includeFav ? [currentUser!.id, ...args] : args
   const pinnedRows = await all(env, postListSql(`${whereClause}${whereClause ? ' AND ' : 'WHERE '}p.pinned = 1`, 'p.created_at DESC', '', includeFav), queryArgs)
   const postRows = await all(env, postListSql(`${whereClause}${whereClause ? ' AND ' : 'WHERE '}p.pinned = 0`, 'p.point DESC', 'LIMIT ? OFFSET ?', includeFav), [...queryArgs, size, (page - 1) * size])
   const totalRow = await first(env, `SELECT COUNT(*) AS count FROM posts p JOIN tags t ON t.id = p.tag_id ${whereClause}`, args)
 
-  const posts = await buildPostSummaries(env, [...pinnedRows, ...postRows], currentUser?.id)
+  const rows = [...pinnedRows, ...(latestDailyRow ? [latestDailyRow] : []), ...postRows]
+  const posts = await buildPostSummaries(env, rows, currentUser?.id)
   return json({
     success: true,
     posts,
-    total: Number(totalRow?.count ?? 0),
+    total: Number(totalRow?.count ?? 0) + (homeDailyTagId != null ? 1 : 0),
   })
 }
 
