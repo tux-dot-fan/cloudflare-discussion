@@ -25,7 +25,7 @@
 
         <div class="hero-entry">
           <div class="hero-entry-head">
-            <span class="hero-entry-name">DSH Desktop 下载</span>
+            <span class="hero-entry-name">DSH Desktop</span>
             <a class="hero-entry-link" href="https://github.com/anywhere-labs/dsh-desktop/releases" target="_blank" rel="noopener">下载安装包 ↗</a>
           </div>
           <div class="hero-entry-sub">Windows · macOS · Linux 桌面端，装完即用</div>
@@ -128,7 +128,7 @@ onUnmounted(() => clearTimeout(timer))
 
 .hero-entries {
   display: grid;
-  grid-template-columns: 1.3fr 0.8fr 1.3fr;
+  grid-template-columns: 1.08fr 0.92fr 1.08fr;
   gap: 0.55rem;
 }
 
@@ -148,7 +148,8 @@ onUnmounted(() => clearTimeout(timer))
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
 }
 
 .hero-entry-name {
