@@ -9,6 +9,7 @@ import { getSysConfig } from './config'
 const ALLOWED_ORDER_BY = new Set([
   'p.created_at DESC',
   'p.point DESC',
+  'COALESCE(p.last_comment_time, p.created_at) DESC',
 ])
 
 const ALLOWED_TAIL = new Set([
@@ -213,11 +214,11 @@ export async function buildPostListResponse(env: Env, currentUser: CurrentUser |
 
   const whereClause = filters.length ? `WHERE ${filters.join(' AND ')}` : ''
   const queryArgs = includeFav ? [currentUser!.id, ...args] : args
-  // 置顶帖只在第 1 页出现；普通帖按发布时间倒序（最新在前），不再按 point 热度排序
+  // 置顶帖只在第 1 页出现；普通帖按最后活跃时间倒序（有新回复就顶上来，无回复时取发帖时间），不再按 point 热度排序
   const pinnedRows = page === 1
     ? await all(env, postListSql(`${whereClause}${whereClause ? ' AND ' : 'WHERE '}p.pinned = 1`, 'p.created_at DESC', '', includeFav), queryArgs)
     : []
-  const postRows = await all(env, postListSql(`${whereClause}${whereClause ? ' AND ' : 'WHERE '}p.pinned = 0`, 'p.created_at DESC', 'LIMIT ? OFFSET ?', includeFav), [...queryArgs, size, (page - 1) * size])
+  const postRows = await all(env, postListSql(`${whereClause}${whereClause ? ' AND ' : 'WHERE '}p.pinned = 0`, 'COALESCE(p.last_comment_time, p.created_at) DESC', 'LIMIT ? OFFSET ?', includeFav), [...queryArgs, size, (page - 1) * size])
   const totalRow = await first(env, `SELECT COUNT(*) AS count FROM posts p JOIN tags t ON t.id = p.tag_id ${whereClause}`, args)
 
   const rows = [...pinnedRows, ...(latestDailyRow ? [latestDailyRow] : []), ...postRows]
