@@ -213,8 +213,11 @@ export async function buildPostListResponse(env: Env, currentUser: CurrentUser |
 
   const whereClause = filters.length ? `WHERE ${filters.join(' AND ')}` : ''
   const queryArgs = includeFav ? [currentUser!.id, ...args] : args
-  const pinnedRows = await all(env, postListSql(`${whereClause}${whereClause ? ' AND ' : 'WHERE '}p.pinned = 1`, 'p.created_at DESC', '', includeFav), queryArgs)
-  const postRows = await all(env, postListSql(`${whereClause}${whereClause ? ' AND ' : 'WHERE '}p.pinned = 0`, 'p.point DESC', 'LIMIT ? OFFSET ?', includeFav), [...queryArgs, size, (page - 1) * size])
+  // 置顶帖只在第 1 页出现；普通帖按发布时间倒序（最新在前），不再按 point 热度排序
+  const pinnedRows = page === 1
+    ? await all(env, postListSql(`${whereClause}${whereClause ? ' AND ' : 'WHERE '}p.pinned = 1`, 'p.created_at DESC', '', includeFav), queryArgs)
+    : []
+  const postRows = await all(env, postListSql(`${whereClause}${whereClause ? ' AND ' : 'WHERE '}p.pinned = 0`, 'p.created_at DESC', 'LIMIT ? OFFSET ?', includeFav), [...queryArgs, size, (page - 1) * size])
   const totalRow = await first(env, `SELECT COUNT(*) AS count FROM posts p JOIN tags t ON t.id = p.tag_id ${whereClause}`, args)
 
   const rows = [...pinnedRows, ...(latestDailyRow ? [latestDailyRow] : []), ...postRows]
