@@ -105,11 +105,12 @@ const { pause } = useIntervalFn(() => {
 onUnmounted(() => pause())
 
 function splitCompose(text: string) {
-  const normalized = text.replace(/\r\n/g, '\n')
+  const normalized = text.replace(/\r\n/g, '\n').trim()
   const idx = normalized.indexOf('\n')
-  if (idx === -1)
-    return { title: normalized.trim(), content: '' }
-  return { title: normalized.slice(0, idx).trim(), content: normalized.slice(idx + 1).trim() }
+  const title = (idx === -1 ? normalized : normalized.slice(0, idx)).trim()
+  const content = idx === -1 ? '' : normalized.slice(idx + 1).trim()
+  // 只写了一行（或没写正文）时，正文默认与标题相同，可直接发布
+  return { title, content: content || title }
 }
 
 function validateCompose(): string | null {
@@ -120,8 +121,6 @@ function validateCompose(): string | null {
     return '标题最少6个字符,中文一个算2个字符'
   if (title.length > 120)
     return '标题不能超过120个字符'
-  if (!content)
-    return '换行后请填写正文内容'
   if (getLength(content) < 6)
     return '正文最少6个字符,中文一个算2个字符'
   return null
@@ -188,7 +187,7 @@ useHead({
     </template>
     <div class="flex flex-col gap-3">
       <p class="text-xs text-gray-400">
-        第一行写标题，换行后写正文内容（支持 Markdown，可通过工具条上传图片、插入表情/视频、代码块、表格）
+        第一行写标题，换行后写正文内容（只写一行时正文默认与标题相同）；支持 Markdown，可通过工具条上传图片、插入表情/视频、代码块、表格
       </p>
       <ClientOnly>
         <MdEditor
