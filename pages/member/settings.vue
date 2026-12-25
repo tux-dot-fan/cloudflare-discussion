@@ -101,6 +101,8 @@ const avatarNowLabel = computed(() => {
 const avatarUrl = computed(() => {
   return getAvatarUrl(userinfo.avatarUrl || '', state.headImg)
 })
+// 未选择时的默认随机头像（按邮箱 hash 分配），用于在网格里标出「默认」
+const defaultAvatarSrc = computed(() => getAvatarUrl(userinfo.avatarUrl || '', ''))
 
 const saving = ref(false)
 async function onSubmit(event: FormSubmitEvent<Schema>) {
@@ -245,30 +247,32 @@ const signatureLength = computed(() => (state.signature || '').length)
           </div>
 
           <div class="min-w-0 flex-1">
-            <div class="flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                class="rounded-md px-2.5 py-1 text-xs font-medium transition"
-                :class="avatarTab === 'system' ? 'bg-primary text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-slate-700 dark:text-gray-300'"
-                @click="avatarTab = 'system'"
-              >
-                系统头像
-              </button>
-              <button
-                type="button"
-                class="rounded-md px-2.5 py-1 text-xs font-medium transition"
-                :class="avatarTab === 'custom' ? 'bg-primary text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-slate-700 dark:text-gray-300'"
-                @click="avatarTab = 'custom'"
-              >
-                自定义图片
-              </button>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="inline-flex rounded-lg bg-gray-100 p-0.5 dark:bg-slate-800">
+                <button
+                  type="button"
+                  class="rounded-md px-3 py-1 text-xs font-medium transition"
+                  :class="avatarTab === 'system' ? 'bg-white text-gray-900 shadow-sm dark:bg-slate-700 dark:text-white' : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'"
+                  @click="avatarTab = 'system'"
+                >
+                  系统头像
+                </button>
+                <button
+                  type="button"
+                  class="rounded-md px-3 py-1 text-xs font-medium transition"
+                  :class="avatarTab === 'custom' ? 'bg-white text-gray-900 shadow-sm dark:bg-slate-700 dark:text-white' : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'"
+                  @click="avatarTab = 'custom'"
+                >
+                  自定义图片
+                </button>
+              </div>
               <UButton
-                v-if="state.headImg"
                 type="button"
                 size="xs"
                 color="gray"
                 variant="ghost"
                 icon="i-carbon-reset"
+                :disabled="!state.headImg"
                 @click="state.headImg = ''"
               >
                 恢复默认
@@ -283,7 +287,7 @@ const signatureLength = computed(() => (state.signature || '').length)
                   :key="k.key"
                   type="button"
                   class="rounded-full px-2.5 py-0.5 text-xs transition"
-                  :class="avatarKind === k.key ? 'bg-gray-800 text-white dark:bg-gray-200 dark:text-gray-900' : 'text-gray-500 hover:bg-gray-100 dark:hover:bg-slate-700'"
+                  :class="avatarKind === k.key ? 'bg-primary/10 font-medium text-primary' : 'text-gray-500 hover:bg-gray-100 dark:hover:bg-slate-700'"
                   @click="avatarKind = k.key"
                 >
                   {{ k.label }}
@@ -291,17 +295,21 @@ const signatureLength = computed(() => (state.signature || '').length)
               </div>
               <div class="grid max-h-[272px] grid-cols-8 gap-2 overflow-y-auto pr-1 sm:grid-cols-10">
                 <button
-                  v-for="a in filteredAvatars"
+                  v-for="(a, idx) in filteredAvatars"
                   :key="a.src"
                   type="button"
                   class="relative aspect-square overflow-hidden rounded-lg border-2 transition"
-                  :class="state.headImg === a.src ? 'border-primary ring-2 ring-primary/30' : 'border-transparent hover:border-gray-300 dark:hover:border-slate-500'"
-                  :title="a.kind === 'pixel' ? '像素头像' : '卡通头像'"
+                  :class="state.headImg === a.src ? 'border-primary ring-2 ring-primary/30' : (!state.headImg && a.src === defaultAvatarSrc) ? 'border-dashed border-gray-400' : 'border-transparent hover:border-gray-300 dark:hover:border-slate-500'"
+                  :title="`${a.kind === 'pixel' ? '像素头像' : '卡通头像'} #${idx + 1}`"
+                  :aria-label="`${a.kind === 'pixel' ? '像素风头像' : '卡通头像'} ${idx + 1}`"
                   @click="state.headImg = a.src"
                 >
                   <img :src="a.src" class="size-full bg-gray-50 object-cover" loading="lazy" alt="">
                   <span v-if="state.headImg === a.src" class="absolute inset-0 flex items-center justify-center bg-primary/20">
                     <UIcon name="i-carbon-checkmark-filled" class="size-5 text-primary" />
+                  </span>
+                  <span v-else-if="!state.headImg && a.src === defaultAvatarSrc" class="absolute inset-x-0 bottom-0 bg-gray-900/60 py-0.5 text-center text-[10px] leading-none text-white">
+                    默认
                   </span>
                 </button>
               </div>
@@ -420,7 +428,8 @@ const signatureLength = computed(() => (state.signature || '').length)
 
       <!-- 底部保存栏 -->
       <div class="sticky bottom-2 z-10 flex items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white/95 px-3 py-2.5 shadow-lg backdrop-blur dark:border-slate-700 dark:bg-slate-900/95 sm:px-4">
-        <span class="text-xs" :class="dirty ? 'text-amber-600 dark:text-amber-400' : 'text-gray-400'">
+        <span class="flex items-center gap-1 text-xs" :class="dirty ? 'text-amber-600 dark:text-amber-400' : 'text-green-600 dark:text-green-400'">
+          <UIcon :name="dirty ? 'i-carbon-warning-alt' : 'i-carbon-checkmark-filled'" class="size-3.5" />
           {{ dirty ? '有未保存的修改' : '所有修改已保存' }}
         </span>
         <div class="flex items-center gap-2">
