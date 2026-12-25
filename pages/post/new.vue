@@ -1,4 +1,7 @@
 <script lang="ts" setup>
+import { MdEditor, type ToolbarNames } from 'md-editor-v3'
+import 'md-editor-v3/lib/style.css'
+import { useColorMode } from '@vueuse/core'
 import { toast } from 'vue-sonner'
 import type { PostDTO, SysConfigDTO } from '~/types'
 import { getLength } from '~/utils'
@@ -6,6 +9,25 @@ import { getLength } from '~/utils'
 const global = useGlobalConfig()
 const sysconfig = global.value?.sysConfig as SysConfigDTO
 const route = useRoute()
+const mode = useColorMode()
+
+const toolbars: ToolbarNames[] = [
+  0,
+  1,
+  'bold',
+  'underline',
+  'strikeThrough',
+  'quote',
+  'unorderedList',
+  'orderedList',
+  'codeRow',
+  'code',
+  'link',
+  'image',
+  'table',
+  'pageFullscreen',
+  'preview',
+]
 
 const key = 'new-post'
 const composeText = ref('')
@@ -165,13 +187,23 @@ useHead({
       </div>
     </template>
     <div class="flex flex-col gap-3">
-      <UTextarea
-        v-model="composeText"
-        :rows="14"
-        autoresize
-        placeholder="第一行写标题，换行后写正文内容（支持 Markdown）"
-        :ui="{ base: 'min-h-[280px] leading-relaxed' }"
-      />
+      <ClientOnly>
+        <MdEditor
+          v-model="composeText"
+          style="height: 380px;"
+          :preview="false"
+          :theme="mode as any"
+          :toolbars="toolbars"
+          editor-id="newPostCompose"
+          placeholder="第一行写标题，换行后写正文内容（支持 Markdown）"
+          @on-upload-img="onUploadImg"
+        >
+          <template #defToolbars>
+            <XEmoji />
+            <XYoutubeDialog />
+          </template>
+        </MdEditor>
+      </ClientOnly>
       <div class="flex items-center justify-between gap-2 flex-wrap">
         <span class="text-xs text-gray-400">Ctrl + Enter 快速发送</span>
         <div class="flex items-center gap-1.5">
