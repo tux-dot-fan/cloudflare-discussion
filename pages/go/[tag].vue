@@ -80,6 +80,13 @@ useHead({
       <XTagList :selected="state.tag" />
     </template>
 
+    <div class="flex items-center justify-between gap-2 border-b border-gray-100 px-3 py-2 dark:border-slate-700 sm:px-4">
+      <span class="text-xs text-gray-500 dark:text-gray-400">本节点帖子</span>
+      <UButton :to="{ path: '/post/new', query: { tag: state.tag } }" size="xs" icon="i-carbon-add-comment">
+        发帖
+      </UButton>
+    </div>
+
     <div v-if="state.key" class="flex flex-wrap items-center gap-2 border-b border-gray-100 px-3 py-2 text-xs dark:border-slate-700 sm:px-4">
       <span class="text-gray-500 dark:text-gray-400">
         筛选标题含「<span class="font-medium text-gray-700 dark:text-gray-200">{{ state.key }}</span>」的讨论
