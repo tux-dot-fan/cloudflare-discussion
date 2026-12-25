@@ -187,6 +187,9 @@ useHead({
       </div>
     </template>
     <div class="flex flex-col gap-3">
+      <p class="text-xs text-gray-400">
+        第一行写标题，换行后写正文内容（支持 Markdown，可通过工具条上传图片、插入表情/视频、代码块、表格）
+      </p>
       <ClientOnly>
         <MdEditor
           v-model="composeText"
