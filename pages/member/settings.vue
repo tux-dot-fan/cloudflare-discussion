@@ -125,7 +125,7 @@ async function uploadAvatar(event: Event) {
       <UFormGroup label="密码" name="password" hint="留空则不修改密码">
         <UInput v-model="state.password" type="password" />
       </UFormGroup>
-      <UFormGroup label="自定义头像" name="headImg" hint="请填写头像地址，将会优先于gravatar显示，清空则使用gravatar">
+      <UFormGroup label="自定义头像" name="headImg" hint="请填写头像地址，将会优先于站内默认头像显示，清空则使用站内随机头像">
         <UInput v-model="state.headImg" type="text" />
       </UFormGroup>
       <UFormGroup label="邮箱" name="email" hint="请使用常用邮箱,会用来生成头像">

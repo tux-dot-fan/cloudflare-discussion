@@ -32,7 +32,6 @@ export default defineNuxtConfig({
   runtimeConfig: {
     public: {
       tokenKey: 'discussion_token',
-      avatarCdn: 'https://gravatar.cooluc.com/avatar/',
       cookieSecure: false,
     },
   },

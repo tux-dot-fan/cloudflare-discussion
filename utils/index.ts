@@ -7,15 +7,19 @@ import type { SysConfigDTO } from '~/types'
 
 dayjs.extend(relativeTime).locale(zhCn)
 
+const LOCAL_AVATAR_COUNT = 20
+
 export function getAvatarUrl(hash: string, url: string | undefined | null) {
+  // 自定义头像优先
   if (url)
     return url
-  const config = useRuntimeConfig()
+  // 站内随机头像：按用户头像标识稳定映射到 20 张本地头像之一，不再依赖外部 CDN
   const key = String(hash || '').trim()
-  // 头像哈希缺失时回退到本站默认图标，避免生成 .../avatar/undefined 之类的坏 URL
-  if (!key)
-    return `${config.public.avatarCdn}default?d=identicon`
-  return `${config.public.avatarCdn}${key}?d=identicon`
+  let seed = 0
+  for (let i = 0; i < key.length; i++)
+    seed = (Math.imul(seed, 31) + key.charCodeAt(i)) >>> 0
+  const index = (seed % LOCAL_AVATAR_COUNT) + 1
+  return `/avatars/avatar-${String(index).padStart(2, '0')}.svg`
 }
 
 export function dateFormat(date: Date | number | string, pattern: string = 'YYYY-MM-DD HH:mm:ss') {
