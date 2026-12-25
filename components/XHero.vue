@@ -128,7 +128,7 @@ onUnmounted(() => clearTimeout(timer))
 
 .hero-entries {
   display: grid;
-  grid-template-columns: 1.08fr 0.92fr 1.08fr;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.9fr) minmax(0, 1.15fr);
   gap: 0.55rem;
 }
 
@@ -217,7 +217,7 @@ onUnmounted(() => clearTimeout(timer))
   padding: 0.2rem 0;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 860px) {
   .hero-section {
     padding: 0.85rem 1rem 0.95rem;
   }
