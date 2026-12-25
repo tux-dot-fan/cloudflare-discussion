@@ -28,7 +28,7 @@
             <span class="hero-entry-name">DSH Desktop 下载</span>
             <a class="hero-entry-link" href="https://github.com/anywhere-labs/dsh-desktop/releases" target="_blank" rel="noopener">下载安装包 ↗</a>
           </div>
-          <div class="hero-entry-sub">Windows · macOS · Linux 桌面客户端，装完即用</div>
+          <div class="hero-entry-sub">Windows · macOS · Linux 桌面端，装完即用</div>
         </div>
 
         <div class="hero-entry">
@@ -128,7 +128,7 @@ onUnmounted(() => clearTimeout(timer))
 
 .hero-entries {
   display: grid;
-  grid-template-columns: 1.12fr 0.92fr 1.12fr;
+  grid-template-columns: 1.3fr 0.8fr 1.3fr;
   gap: 0.55rem;
 }
 
@@ -185,7 +185,7 @@ onUnmounted(() => clearTimeout(timer))
   flex: 1;
   min-width: 0;
   font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
-  font-size: 0.7rem;
+  font-size: 0.67rem;
   color: #a5f3fc;
   white-space: nowrap;
   overflow: hidden;
@@ -194,7 +194,7 @@ onUnmounted(() => clearTimeout(timer))
 
 .hero-copy-btn {
   flex-shrink: 0;
-  font-size: 0.6875rem;
+  font-size: 0.65rem;
   color: #94a3b8;
   background: none;
   border: none;
