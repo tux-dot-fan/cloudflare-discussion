@@ -1,6 +1,7 @@
 <script lang="ts" setup>
-const props = withDefaults(defineProps<{ signature?: string }>(), {
+const props = withDefaults(defineProps<{ signature?: string, always?: boolean }>(), {
   signature: '',
+  always: false,
 })
 
 function convertToHtmlLinks(input: string) {
@@ -14,7 +15,11 @@ const signatureHtml = computed(() => {
 </script>
 
 <template>
-  <div class="hidden md:block signature text-xs text-primary line-clamp-1 " v-html="signatureHtml" />
+  <div
+    class="signature text-xs text-primary"
+    :class="always ? 'line-clamp-2' : 'hidden md:block line-clamp-1'"
+    v-html="signatureHtml"
+  />
 </template>
 
 <style scoped></style>

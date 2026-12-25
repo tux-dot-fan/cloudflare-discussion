@@ -77,6 +77,9 @@ watch(() => route.fullPath, (fullPath: string) => {
                 {{ userinfo.role === 'ADMIN' ? '管理员' : '普通用户' }}
                 (lv{{ userinfo.level }})
               </UBadge>
+              <UButton v-if="currentUser && currentUser.uid === userinfo.uid" color="gray" variant="solid" icon="i-carbon-edit" to="/member/settings">
+                编辑资料
+              </UButton>
               <UButton v-if="currentUser && currentUser.uid !== userinfo.uid" color="gray" variant="solid" :to="`/member/${userinfo.username}/sendMsg`">
                 私信
               </UButton>
@@ -84,6 +87,9 @@ watch(() => route.fullPath, (fullPath: string) => {
             <UBadge v-if="token && userinfo?.status === 'BANNED'">
               被禁言,到{{ dateFormat(userinfo?.bannedEnd) }}
             </UBadge>
+          </div>
+          <div v-if="userinfo.signature" class="max-w-[520px]">
+            <XUserSig :signature="userinfo.signature" always />
           </div>
           <div class="flex gap-1">
             <div class="text-xs text-gray-400">

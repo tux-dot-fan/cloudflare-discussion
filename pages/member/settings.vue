@@ -145,20 +145,20 @@ async function uploadAvatar(event: Event) {
       </UFormGroup>
       <XInviteCodeList v-if="openInviteCodeList" />
 
+      <UFormGroup id="signature" label="个性签名" name="signature">
+        <template #hint>
+          显示在帖子/评论的用户名旁边 · 2级以上用户可以添加，支持 markdown 链接写法（如 [主页](https://example.com)），不支持图片等其它格式
+        </template>
+        <UTextarea
+          v-model="state.signature" placeholder="[主页](https://example.com) 或一句话介绍自己"
+          :disabled="userinfo.level < 2 && userinfo.role === 'USER'"
+        />
+      </UFormGroup>
       <UFormGroup label="自定义css" name="css" hint="修改了此项需要刷新页面">
         <UTextarea v-model="state.css" :rows="10" />
       </UFormGroup>
       <UFormGroup label="自定义JS" name="css" hint="修改了此项需要刷新页面">
         <UTextarea v-model="state.js" :rows="10" />
-      </UFormGroup>
-      <UFormGroup label="自定义签名" name="css">
-        <template #hint>
-          2级以上用户可以添加,只支持markdown语法的链接写法,不支持其它格式,比如图片等
-        </template>
-        <UTextarea
-          v-model="state.signature" placeholder="[Moments](https://m.mblog.club)"
-          :disabled="userinfo.level < 2 && userinfo.role === 'USER'"
-        />
       </UFormGroup>
       <UButton type="submit">
         保存

@@ -21,6 +21,16 @@ async function logout() {
   await navigateTo('/')
 }
 
+const userMenuItems = computed(() => [
+  [
+    { label: '个人主页', icon: 'i-carbon-user-avatar', to: `/member/${userinfo.value?.username || ''}` },
+    { label: '设置', icon: 'i-carbon-settings', to: '/member/settings' },
+  ],
+  [
+    { label: '登出', icon: 'i-carbon-logout', click: logout },
+  ],
+])
+
 function toggleMode() {
   if (mode.value === 'dark') {
     mode.value = 'light'
@@ -98,13 +108,17 @@ function showSlider() {
           <UIcon name="i-carbon-login" class="size-6 md:size-4" />
           <span class="hidden md:block">登录</span>
         </NuxtLink>
-        <div
-          v-if="token" class="flex gap-1 items-center p-2 hover:text-primary/80 cursor-pointer"
-          @click="logout"
-        >
-          <UIcon name="i-carbon-logout" class="size-6 md:size-4" />
-          <span class="hidden md:block">登出</span>
-        </div>
+        <UDropdown v-if="token" :items="userMenuItems" :popper="{ placement: 'bottom-end' }">
+          <button
+            type="button"
+            class="flex items-center gap-1.5 rounded-full p-1 hover:bg-gray-100 md:pr-2 dark:hover:bg-slate-800"
+            :title="userinfo?.username"
+          >
+            <UAvatar :src="getAvatarUrl(userinfo?.avatarUrl || '', userinfo?.headImg)" size="xs" alt="Avatar" />
+            <span class="hidden max-w-[120px] truncate text-sm md:block">{{ userinfo?.username }}</span>
+            <UIcon name="i-carbon-chevron-down" class="size-3.5 text-gray-400" />
+          </button>
+        </UDropdown>
       </div>
     </div>
   </div>
