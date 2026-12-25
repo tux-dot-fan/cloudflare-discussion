@@ -45,8 +45,9 @@ useHead({
   >
     <template #header>
       <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <NuxtLink to="/rankings" class="text-xs text-gray-400 hover:text-primary">← 排行榜</NuxtLink>
         <h1 class="text-base font-semibold">AI Coding Agents 热度榜</h1>
-        <span class="text-xs text-gray-500 dark:text-gray-400">按 GitHub Stars 排序 · 每天自动刷新</span>
+        <span class="text-xs text-gray-500 dark:text-gray-400">按 GitHub Stars 排序 · 每周自动刷新</span>
         <span v-if="refreshedAt" class="ml-auto text-xs text-gray-400">更新于 {{ dateFormat(refreshedAt) }}</span>
       </div>
     </template>
@@ -135,6 +136,20 @@ useHead({
         </div>
       </article>
     </div>
+
+    <template #footer>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="text-sm text-gray-500 dark:text-gray-400">看完榜单还有想说的？来「Agents 讨论」聊聊你的选择和踩坑</span>
+        <div class="flex shrink-0 items-center gap-1.5">
+          <UButton to="/go/agents-talk" size="xs" color="gray" variant="soft" icon="i-carbon-chat">
+            去讨论
+          </UButton>
+          <UButton :to="{ path: '/post/new', query: { tag: 'agents-talk' } }" size="xs">
+            发起讨论
+          </UButton>
+        </div>
+      </div>
+    </template>
   </UCard>
 </template>
 

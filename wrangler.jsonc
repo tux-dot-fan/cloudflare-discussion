@@ -27,8 +27,8 @@
       "preview_bucket_name": "bbs"
     }
   ],
-  // 每天 03:23 UTC（北京时间 11:23）刷新 Agents / Models 热度
+  // 每周一 03:23 UTC（北京时间 11:23）刷新 Agents / Models 热度（另有每周一 09:00 的「每周排行榜刷新」任务）
   "triggers": {
-    "crons": ["23 3 * * *"]
+    "crons": ["23 3 * * 1"]
   }
 }

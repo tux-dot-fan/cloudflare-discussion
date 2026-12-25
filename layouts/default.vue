@@ -181,20 +181,13 @@ function GoogleSearch() {
             :trailing="false" placeholder="Search..." @keydown.enter="search"
           />
         </UCard>
-        <div class="grid grid-cols-2 gap-2">
+        <div class="grid grid-cols-1 gap-2">
           <NuxtLink
-            to="/agents" class="flex items-center justify-center gap-1 rounded-md bg-slate-600/60 px-3 py-2 text-sm text-white hover:bg-slate-600"
+            to="/rankings" class="flex items-center justify-center gap-1 rounded-md bg-slate-600/60 px-3 py-2 text-sm text-white hover:bg-slate-600"
             @click="sliderOpen = false"
           >
-            <UIcon name="i-carbon-bot" class="size-4" />
-            Agents
-          </NuxtLink>
-          <NuxtLink
-            to="/models" class="flex items-center justify-center gap-1 rounded-md bg-slate-600/60 px-3 py-2 text-sm text-white hover:bg-slate-600"
-            @click="sliderOpen = false"
-          >
-            <UIcon name="i-carbon-model" class="size-4" />
-            Models
+            <UIcon name="i-carbon-trophy" class="size-4" />
+            排行榜
           </NuxtLink>
         </div>
         <XUserCard v-if="userinfo && userinfo.username" />

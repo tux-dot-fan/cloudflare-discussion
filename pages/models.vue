@@ -59,8 +59,9 @@ useHead({
   >
     <template #header>
       <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <NuxtLink to="/rankings" class="text-xs text-gray-400 hover:text-primary">← 排行榜</NuxtLink>
         <h1 class="text-base font-semibold">大模型热度排行榜</h1>
-        <span class="text-xs text-gray-500 dark:text-gray-400">按 OpenRouter 每日 token 用量排序 · 每天自动刷新</span>
+        <span class="text-xs text-gray-500 dark:text-gray-400">按 OpenRouter 每日 token 用量排序 · 每周自动刷新</span>
         <span v-if="refreshedAt" class="ml-auto text-xs text-gray-400">更新于 {{ dateFormat(refreshedAt) }}</span>
       </div>
     </template>
@@ -158,6 +159,20 @@ useHead({
         </div>
       </article>
     </div>
+
+    <template #footer>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="text-sm text-gray-500 dark:text-gray-400">选型还在纠结？来「Models 讨论」说说你的场景，听听别人怎么选</span>
+        <div class="flex shrink-0 items-center gap-1.5">
+          <UButton to="/go/models-talk" size="xs" color="gray" variant="soft" icon="i-carbon-chat">
+            去讨论
+          </UButton>
+          <UButton :to="{ path: '/post/new', query: { tag: 'models-talk' } }" size="xs">
+            发起讨论
+          </UButton>
+        </div>
+      </div>
+    </template>
   </UCard>
 </template>
 
