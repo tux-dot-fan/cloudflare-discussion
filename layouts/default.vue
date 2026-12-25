@@ -225,6 +225,7 @@ function GoogleSearch() {
             {{ tag.desc }}
           </div>
         </UCard>
+        <LazyXDailyList />
         <LazyXHotUser />
       </div>
     </USlideover>
@@ -286,6 +287,7 @@ function GoogleSearch() {
             <LazyXMarkdownPreview :model-value="sysconfig.websiteAnnouncement" editor-id="websiteAnnouncement" no-highlight />
           </div>
         </UCard>
+        <LazyXDailyList />
         <LazyXHotUser />
       </div>
     </div>
