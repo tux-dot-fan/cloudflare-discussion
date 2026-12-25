@@ -1,100 +1,37 @@
 <script lang="ts" setup>
-import { MdEditor, type ToolbarNames } from 'md-editor-v3'
-import 'md-editor-v3/lib/style.css'
 import { toast } from 'vue-sonner'
-import type { z } from 'zod'
-import { useColorMode } from '@vueuse/core'
-import type { FormError, FormSubmitEvent } from '#ui/types'
-import type { PostDTO, SysConfigDTO, UserDTO } from '~/types'
-import { createPostSchema } from '~/types'
+import type { PostDTO, SysConfigDTO } from '~/types'
 import { getLength } from '~/utils'
 
-type Schema = z.output<typeof createPostSchema>
-
-const userinfo = useState<UserDTO>('userinfo', () => ({} as UserDTO))
 const global = useGlobalConfig()
 const sysconfig = global.value?.sysConfig as SysConfigDTO
-onMounted(() => {
-  window.addEventListener('keydown', handleKeyDown)
-})
-
-onUnmounted(() => {
-  window.removeEventListener('keydown', handleKeyDown)
-})
-const mode = useColorMode()
-const key = `new-post`
 const route = useRoute()
 
-const toolbars: ToolbarNames[] = [
-  0,
-  1,
-  'bold',
-  'underline',
-  'strikeThrough',
-  'quote',
-  'unorderedList',
-  'orderedList',
-  'codeRow',
-  'code',
-  'link',
-  'image',
-  'table',
-  'pageFullscreen',
-  'preview',
-]
+const key = 'new-post'
+const composeText = ref('')
+const pending = ref(false)
+const turnstileRef = ref<{ execute: () => Promise<string> } | null>(null)
 
 const tagRes = await useFetch('/api/go/list', {
   method: 'GET',
   key: 'allTagLists',
 })
 const tags = computed(() => {
-  const items = tagRes.data.value?.tags.map((item) => {
-    return { name: item.name, id: item.id, desc: `${item.enName} / ${item.desc}` }
-  })
-  return items
+  return (tagRes.data.value?.tags || []).map(item => ({ id: item.id, name: item.name, enName: item.enName }))
 })
-const readRoleList = computed(() => {
-  const result = []
-  for (let i = 1; i <= userinfo.value.level; i++) {
-    result.push({ id: i, desc: `LV ${i}` })
-  }
-  result.push({ id: 999, desc: '私有' })
-  result.unshift({ id: 0, desc: '公开' })
-  return result
+const defaultTagId = computed(() => {
+  const general = tags.value.find(t => t.enName === 'general')
+  return general?.id ?? tags.value[0]?.id ?? 0
 })
 
-function resetPostState() {
-  state.pid = ''
-  state.title = ''
-  state.content = ''
-  state.tagId = 0
-  state.readRole = 0
-  state.hide = false
-  state.hideContent = ''
-  state.payPoint = 0
-}
+// 默认公开；只有点开旁边的小下拉才会看到「私有」
+const readRoleOptions = [
+  { id: 0, label: '公开' },
+  { id: 999, label: '私有' },
+]
 
-function restoreDraft() {
-  if (!import.meta.client) {
-    return
-  }
-  const reply = localStorage.getItem(key)
-  if (reply) {
-    state.content = reply
-  }
-}
-
-function getReadRoleLabel(selected: any) {
-  if (selected && typeof selected === 'object') {
-    return selected.desc ?? selected.label ?? ''
-  }
-  return readRoleList.value.find(item => item.id === selected)?.desc ?? ''
-}
-
-const state = reactive<Schema>({
+const state = reactive({
   pid: '',
-  title: '',
-  content: '',
   tagId: 0,
   readRole: 0,
   hide: false,
@@ -102,15 +39,23 @@ const state = reactive<Schema>({
   payPoint: 0,
 })
 
-const { pause } = useIntervalFn(() => {
-  localStorage.setItem(key, state.content)
-}, 10000)
+function restoreDraft() {
+  if (!import.meta.client)
+    return
+  const draft = localStorage.getItem(key)
+  if (draft)
+    composeText.value = draft
+}
 
 async function loadPost() {
-  const query = route.query
-  const pid = (query.pid) as string || ''
+  const pid = String(route.query.pid || '')
   if (!pid) {
-    resetPostState()
+    state.pid = ''
+    state.tagId = defaultTagId.value
+    state.readRole = 0
+    state.hide = false
+    state.hideContent = ''
+    state.payPoint = 0
     restoreDraft()
     return
   }
@@ -118,71 +63,97 @@ async function loadPost() {
     method: 'POST',
     body: JSON.stringify({}),
   })) as any as { post: PostDTO }
-  resetPostState()
-  Object.assign(state, res.post)
+  const post = res.post as any
+  state.pid = post.pid
+  state.tagId = post.tagId
+  state.readRole = post.readRole ?? 0
+  state.hide = !!post.hide
+  state.hideContent = post.hideContent || ''
+  state.payPoint = post.payPoint ?? 0
+  composeText.value = `${post.title}\n${post.content}`
 }
 
 await loadPost()
 watch(() => route.fullPath, loadPost)
 
-const pending = ref(false)
-const turnstileRef = ref<{ execute: () => Promise<string> } | null>(null)
+const { pause } = useIntervalFn(() => {
+  if (!state.pid && composeText.value)
+    localStorage.setItem(key, composeText.value)
+}, 10000)
+onUnmounted(() => pause())
 
-async function doPostNew(data: Schema, token: string = '') {
-  localStorage.removeItem(key)
-  const result = await $fetch('/api/post/new', {
-    method: 'POST',
-    body: JSON.stringify({ ...data, token }),
-  })
-  if (result.success && 'pid' in result) {
-    userCardChanged.emit()
-    toast.success(`帖子发表成功,自动跳转中...`)
-    setTimeout(() => {
-      navigateTo(`/post/${result.pid}`)
-    }, 200)
-  }
-  else if ('message' in result) {
-    toast.error(`发表失败,${result.message}`)
-  }
+function splitCompose(text: string) {
+  const normalized = text.replace(/\r\n/g, '\n')
+  const idx = normalized.indexOf('\n')
+  if (idx === -1)
+    return { title: normalized.trim(), content: '' }
+  return { title: normalized.slice(0, idx).trim(), content: normalized.slice(idx + 1).trim() }
 }
 
-async function onSubmit(event: FormSubmitEvent<Schema>) {
+function validateCompose(): string | null {
+  const { title, content } = splitCompose(composeText.value)
+  if (!title)
+    return '第一行请填写标题'
+  if (getLength(title) < 6)
+    return '标题最少6个字符,中文一个算2个字符'
+  if (title.length > 120)
+    return '标题不能超过120个字符'
+  if (!content)
+    return '换行后请填写正文内容'
+  if (getLength(content) < 6)
+    return '正文最少6个字符,中文一个算2个字符'
+  return null
+}
+
+async function submit() {
+  const error = validateCompose()
+  if (error) {
+    toast.error(error)
+    return
+  }
+  if (!state.tagId) {
+    toast.error('请选择板块')
+    return
+  }
   pending.value = true
   try {
-    const token = sysconfig.turnstile?.enable ? await turnstileRef.value?.execute() || '' : ''
-    await doPostNew(event.data, token)
+    const { title, content } = splitCompose(composeText.value)
+    const token = sysconfig?.turnstile?.enable ? await turnstileRef.value?.execute() || '' : ''
+    const result = await $fetch('/api/post/new', {
+      method: 'POST',
+      body: JSON.stringify({ ...state, title, content, token }),
+    }) as any
+    if (result.success && result.pid) {
+      localStorage.removeItem(key)
+      userCardChanged.emit()
+      toast.success('发送成功,自动跳转中...')
+      setTimeout(() => {
+        navigateTo(`/post/${result.pid}`)
+      }, 200)
+    }
+    else {
+      toast.error(`发送失败,${result.message || '请稍后再试'}`)
+    }
   }
   catch (error) {
-    toast.error(error instanceof Error ? error.message : '人机验证失败')
+    toast.error(error instanceof Error ? error.message : '发送失败')
   }
   finally {
     pending.value = false
   }
 }
 
-const form = ref<HTMLFormElement>()
-
-async function handleKeyDown(event: KeyboardEvent) {
-  if (event.ctrlKey && event.key === 'Enter') {
-    form.value?.submit()
+function handleKeyDown(event: KeyboardEvent) {
+  if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+    event.preventDefault()
+    void submit()
   }
 }
-function validate(state: any): FormError[] {
-  const errors = []
-  if (!state.title || getLength(state.title) < 6)
-    errors.push({ path: 'title', message: '标题最少6个字符,中文一个算2个字符' })
-  if (!state.content || getLength(state.content) < 6)
-    errors.push({ path: 'content', message: '内容最少6个字符,中文一个算2个字符' })
-  if (!state.tagId || state.tagId === 0)
-    errors.push({ path: 'tags', message: '需要选择一个合适的标签' })
-  return errors
-}
-useHead({
-  title: `发表帖子`,
-})
+onMounted(() => window.addEventListener('keydown', handleKeyDown))
+onUnmounted(() => window.removeEventListener('keydown', handleKeyDown))
 
-onUnmounted(() => {
-  pause()
+useHead({
+  title: '发表帖子',
 })
 </script>
 
@@ -190,75 +161,51 @@ onUnmounted(() => {
   <UCard class="w-full mt-2">
     <template #header>
       <div class="text-center text-sm">
-        发表新帖子
+        {{ state.pid ? '编辑帖子' : '发表新帖子' }}
       </div>
     </template>
-    <div class="flex flex-col my-2 ">
-      <UForm
-        ref="form" :validate="validate" :schema="createPostSchema" :state="state" :validate-on="['submit']"
-        class="space-y-4" autocomplete="off" @submit="onSubmit"
-      >
-        <UFormGroup label="标题" name="title" required>
-          <UInput v-model="state.title" autocomplete="off" />
-        </UFormGroup>
-        <UFormGroup label="标签" name="tags" required>
-          <USelectMenu v-model="state.tagId" value-attribute="id" option-attribute="desc" :options="tags" />
-        </UFormGroup>
-        <UFormGroup label="阅读限制" name="readRole" required>
-          <USelectMenu v-model="state.readRole" value-attribute="id" option-attribute="desc" :options="readRoleList">
-            <template #label="{ selected }">
-              <span class="truncate">
-                {{ getReadRoleLabel(selected) || '请选择阅读限制' }}
-              </span>
-            </template>
-          </USelectMenu>
-        </UFormGroup>
-        <UFormGroup label="正文" name="content" required>
-          <ClientOnly>
-            <MdEditor
-              v-model="state.content" style="max-height: 600px;" :preview="false" :theme="mode as any"
-              :toolbars="toolbars" editor-id="newPostContent" @on-upload-img="onUploadImg"
-            >
-              <template #defToolbars>
-                <XEmoji />
-                <XYoutubeDialog />
-              </template>
-            </MdEditor>
-          </ClientOnly>
-        </UFormGroup>
-        <UFormGroup label="隐藏内容">
-          <UToggle v-model="state.hide" />
-        </UFormGroup>
-        <div v-if="state.hide">
-          <UFormGroup label="购买所需积分">
-            <UInput v-model="state.payPoint" type="number" />
-          </UFormGroup>
-          <UFormGroup label="隐藏内容">
-            <ClientOnly>
-              <MdEditor
-                v-model="state.hideContent" style="max-height: 600px;" :preview="false" :theme="mode as any"
-                :toolbars="toolbars" editor-id="newPostHideContent" @on-upload-img="onUploadImg"
-              >
-                <template #defToolbars>
-                  <XEmoji />
-                  <XYoutubeDialog />
-                </template>
-              </MdEditor>
-            </ClientOnly>
-          </UFormGroup>
-        </div>
-        <div>
-          <XTurnstile
-            v-if="sysconfig.turnstile?.enable"
-            ref="turnstileRef"
-            :site-key="sysconfig.turnstile.siteKey"
-            action="newPost"
+    <div class="flex flex-col gap-3">
+      <UTextarea
+        v-model="composeText"
+        :rows="14"
+        autoresize
+        placeholder="第一行写标题，换行后写正文内容（支持 Markdown）"
+        :ui="{ base: 'min-h-[280px] leading-relaxed' }"
+      />
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <span class="text-xs text-gray-400">Ctrl + Enter 快速发送</span>
+        <div class="flex items-center gap-1.5">
+          <USelect
+            v-model="state.tagId"
+            :options="tags"
+            option-attribute="name"
+            value-attribute="id"
+            size="xs"
+            color="gray"
+            variant="none"
+            aria-label="板块"
           />
-          <UButton type="submit" :loading="pending" :disabled="pending">
-            发表(Ctrl+Enter提交)
+          <USelect
+            v-model="state.readRole"
+            :options="readRoleOptions"
+            option-attribute="label"
+            value-attribute="id"
+            size="xs"
+            color="gray"
+            variant="none"
+            aria-label="可见范围"
+          />
+          <UButton :loading="pending" :disabled="pending" @click="submit">
+            发送
           </UButton>
         </div>
-      </UForm>
+      </div>
+      <XTurnstile
+        v-if="sysconfig?.turnstile?.enable"
+        ref="turnstileRef"
+        :site-key="sysconfig.turnstile.siteKey"
+        action="newPost"
+      />
     </div>
   </UCard>
 </template>
