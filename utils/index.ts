@@ -7,8 +7,8 @@ import type { SysConfigDTO } from '~/types'
 
 dayjs.extend(relativeTime).locale(zhCn)
 
-const PIXEL_AVATAR_COUNT = 20
-const CARTOON_AVATAR_COUNT = 20
+export const PIXEL_AVATAR_COUNT = 20
+export const CARTOON_AVATAR_COUNT = 20
 
 export function getAvatarUrl(hash: string, url: string | undefined | null) {
   // 自定义头像优先
