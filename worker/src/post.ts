@@ -190,6 +190,16 @@ export async function buildPostListResponse(env: Env, currentUser: CurrentUser |
     args.push(`%${String(input.key).trim()}%`)
   }
 
+  // 主页列表只展示最新一条 DSH 速报，其余速报归到独立板块，避免刷屏（按标签/搜索/作者查看时不受影响）
+  if (!input.uid && !input.tag && !input.key) {
+    const dailyTag = await first(env, 'SELECT id FROM tags WHERE en_name = ? LIMIT 1', ['dsh-daily'])
+    if (dailyTag) {
+      const latestDaily = await first(env, 'SELECT pid FROM posts WHERE tag_id = ? AND read_role != 999 ORDER BY created_at DESC, id DESC LIMIT 1', [dailyTag.id])
+      filters.push('(p.tag_id != ? OR p.pid = ?)')
+      args.push(dailyTag.id, String(latestDaily?.pid ?? ''))
+    }
+  }
+
   const whereClause = filters.length ? `WHERE ${filters.join(' AND ')}` : ''
   const includeFav = currentUser?.id != null
   const queryArgs = includeFav ? [currentUser.id, ...args] : args
