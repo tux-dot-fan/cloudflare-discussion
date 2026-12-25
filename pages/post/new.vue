@@ -79,6 +79,15 @@ async function loadPost() {
     state.hideContent = ''
     state.payPoint = 0
     restoreDraft()
+    // 支持 ?tag=<enName> 预选节点、?title=... 预填标题（从讨论节点/话题引导进入时用）
+    const qTag = String(route.query.tag || '')
+    if (qTag) {
+      const picked = tags.value.find(t => t.enName === qTag)
+      if (picked)
+        state.tagId = picked.id
+    }
+    if (route.query.title)
+      composeText.value = String(route.query.title)
     return
   }
   const res = (await $fetch(`/api/post/${pid}`, {

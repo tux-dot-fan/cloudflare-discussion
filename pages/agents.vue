@@ -17,6 +17,12 @@ const { data, pending } = useFetch<CatalogResponse>('/api/catalog/agents', {
 const agents = computed(() => data.value?.items || [])
 const refreshedAt = computed(() => data.value?.refreshedAt || '')
 
+const nodePrompts = [
+  '你主力用哪个 Coding Agent？说说理由',
+  'Agent 改坏代码 / 跑偏的一次踩坑',
+  '终端、IDE、平台型，最后留下了哪个？',
+]
+
 function formatStars(value: number) {
   const n = Number(value || 0)
   if (n >= 10000) return `${(n / 10000).toFixed(1)} 万`
@@ -44,6 +50,11 @@ useHead({
         <span v-if="refreshedAt" class="ml-auto text-xs text-gray-400">更新于 {{ dateFormat(refreshedAt) }}</span>
       </div>
     </template>
+
+    <XNodeTeaser
+      tag="agents-talk" name="Agents 讨论" desc="你们主力用哪个、怎么搭配、哪里踩坑"
+      :prompts="nodePrompts"
+    />
 
     <div v-if="pending && agents.length === 0" class="space-y-4 p-4">
       <div v-for="i in 4" :key="i" class="animate-pulse space-y-2">
@@ -104,13 +115,21 @@ useHead({
               <UBadge v-for="tag in agent.tags" :key="tag" color="gray" variant="subtle" size="xs">
                 {{ tag }}
               </UBadge>
-              <a
-                :href="agent.link" target="_blank" rel="noopener noreferrer"
-                class="ml-auto inline-flex items-center gap-1 text-xs text-primary hover:underline"
-              >
-                查看仓库
-                <UIcon name="i-carbon-arrow-up-right" class="size-3" />
-              </a>
+              <span class="ml-auto inline-flex items-center gap-2.5">
+                <NuxtLink
+                  :to="{ path: '/go/agents-talk', query: { key: agent.name } }"
+                  class="inline-flex items-center gap-1 text-xs text-gray-500 hover:text-primary dark:text-gray-400"
+                >
+                  聊这个 →
+                </NuxtLink>
+                <a
+                  :href="agent.link" target="_blank" rel="noopener noreferrer"
+                  class="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+                >
+                  查看仓库
+                  <UIcon name="i-carbon-arrow-up-right" class="size-3" />
+                </a>
+              </span>
             </div>
           </div>
         </div>

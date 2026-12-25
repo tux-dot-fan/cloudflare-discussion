@@ -17,6 +17,12 @@ const { data, pending } = useFetch<CatalogResponse>('/api/catalog/models', {
 const models = computed(() => data.value?.items || [])
 const refreshedAt = computed(() => data.value?.refreshedAt || '')
 
+const nodePrompts = [
+  '日常主力模型你选哪个？按任务说说',
+  '又便宜又好用的模型求推荐',
+  '图像 / 视频生成模型你实际在用什么？',
+]
+
 function formatTokens(value: number) {
   const n = Number(value || 0)
   if (n >= 1e12) return `${(n / 1e12).toFixed(1)} 万亿`
@@ -58,6 +64,11 @@ useHead({
         <span v-if="refreshedAt" class="ml-auto text-xs text-gray-400">更新于 {{ dateFormat(refreshedAt) }}</span>
       </div>
     </template>
+
+    <XNodeTeaser
+      tag="models-talk" name="Models 讨论" desc="选型、价格、长短板，说说你实际在用哪个"
+      :prompts="nodePrompts"
+    />
 
     <div v-if="pending && models.length === 0" class="space-y-4 p-4">
       <div v-for="i in 4" :key="i" class="animate-pulse space-y-2">
@@ -127,13 +138,21 @@ useHead({
               <UBadge v-for="tag in model.tags" :key="tag" color="gray" variant="subtle" size="xs">
                 {{ tag }}
               </UBadge>
-              <a
-                :href="model.link" target="_blank" rel="noopener noreferrer"
-                class="ml-auto inline-flex items-center gap-1 text-xs text-primary hover:underline"
-              >
-                在 OpenRouter 查看
-                <UIcon name="i-carbon-arrow-up-right" class="size-3" />
-              </a>
+              <span class="ml-auto inline-flex items-center gap-2.5">
+                <NuxtLink
+                  :to="{ path: '/go/models-talk', query: { key: model.name } }"
+                  class="inline-flex items-center gap-1 text-xs text-gray-500 hover:text-primary dark:text-gray-400"
+                >
+                  聊这个 →
+                </NuxtLink>
+                <a
+                  :href="model.link" target="_blank" rel="noopener noreferrer"
+                  class="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+                >
+                  在 OpenRouter 查看
+                  <UIcon name="i-carbon-arrow-up-right" class="size-3" />
+                </a>
+              </span>
             </div>
           </div>
         </div>
